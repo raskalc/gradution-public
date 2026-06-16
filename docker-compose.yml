@@ -1,0 +1,33 @@
+services:
+  api:
+    image: ${API_IMAGE:-ghcr.io/${GITHUB_OWNER:-raskalc}/graduation-api:latest}
+    build:
+      context: .
+      dockerfile: Graduation/Dockerfile
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: "Data Source=/data/graduation.db"
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is required}
+      Jwt__Issuer: Graduation.Api
+      Jwt__Audience: Graduation.Web
+      Jwt__ExpireMinutes: "60"
+    volumes:
+      - graduation-data:/data
+    expose:
+      - "8080"
+
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/${GITHUB_OWNER:-raskalc}/graduation-web:latest}
+    build:
+      context: .
+      dockerfile: Graduation.Web/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "2100:80"
+    depends_on:
+      - api
+
+volumes:
+  graduation-data:
